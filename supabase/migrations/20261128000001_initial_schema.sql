@@ -75,8 +75,8 @@ CREATE TABLE public.shop_inventory (
     shop_id UUID NOT NULL REFERENCES public.shops(id) ON DELETE CASCADE,
     product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
     price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
-    stock_quantity NUMERIC(10,3) NOT NULL DEFAULT 0,
-    reserved_quantity NUMERIC(10,3) NOT NULL DEFAULT 0,
+    stock_quantity NUMERIC(10,3) NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
+    reserved_quantity NUMERIC(10,3) NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0),
     base_unit TEXT NOT NULL,
     low_stock_threshold NUMERIC(10,3) NOT NULL DEFAULT 5,
     is_available BOOLEAN NOT NULL DEFAULT true,
@@ -176,3 +176,13 @@ CREATE TABLE public.system_settings (
 INSERT INTO public.system_settings (key, value)
 VALUES ('demo_reset_lock', '{"last_reset_at": "1970-01-01T00:00:00Z"}'::jsonb)
 ON CONFLICT (key) DO NOTHING;
+
+-- 11. HIGH-PERFORMANCE FOREIGN KEY & EXPIRY INDEXES
+CREATE INDEX IF NOT EXISTS idx_orders_shop_status ON public.orders(shop_id, status);
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON public.orders(customer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_pending_expiry ON public.orders(auto_cancel_at) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_inventory ON public.order_items(shop_inventory_id);
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_inventory ON public.inventory_movements(shop_inventory_id);
+CREATE INDEX IF NOT EXISTS idx_shop_inventory_shop ON public.shop_inventory(shop_id);
+CREATE INDEX IF NOT EXISTS idx_shop_members_user ON public.shop_members(user_id);
